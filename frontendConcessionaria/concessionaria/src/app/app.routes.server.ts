@@ -7,6 +7,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'cadastro', renderMode: RenderMode.Prerender },
   { path: 'carrinho', renderMode: RenderMode.Prerender },
   { path: 'conta', renderMode: RenderMode.Prerender },
+  { path: 'admin', renderMode: RenderMode.Client },
   { path: 'veiculo/:id', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Prerender }
 ];

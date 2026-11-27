@@ -3,5 +3,6 @@ export interface AuthSession {
   email: string;
   fullName: string;
   token: string;
+  role?: 'ADMIN' | 'CLIENTE';
   remember: boolean;
 }

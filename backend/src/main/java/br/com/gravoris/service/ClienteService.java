@@ -9,12 +9,12 @@ import br.com.gravoris.exception.ConflictException;
 import br.com.gravoris.exception.ResourceNotFoundException;
 import br.com.gravoris.exception.UnauthorizedException;
 import br.com.gravoris.model.Cliente;
+import br.com.gravoris.model.Perfil;
 import br.com.gravoris.repository.ClienteRepository;
+import br.com.gravoris.security.TokenService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 /**
  * Serviço responsável pelos casos de uso de cliente.
@@ -23,10 +23,12 @@ import java.util.UUID;
 public class ClienteService {
 
     private final ClienteRepository clienteRepository;
+    private final TokenService tokenService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    public ClienteService(ClienteRepository clienteRepository) {
+    public ClienteService(ClienteRepository clienteRepository, TokenService tokenService) {
         this.clienteRepository = clienteRepository;
+        this.tokenService = tokenService;
     }
 
     @Transactional
@@ -100,15 +102,25 @@ public class ClienteService {
             throw new UnauthorizedException("Email ou senha incorretos");
         }
 
-        String token = UUID.randomUUID().toString();
-        return new LoginResponse(cliente.getId(), cliente.getNome(), cliente.getEmail(), token);
+        if (!cliente.isAtivo()) {
+            throw new UnauthorizedException("Conta desativada");
+        }
+
+        String token = tokenService.emitir(cliente.getId());
+        Perfil perfil = cliente.getPerfil() != null ? cliente.getPerfil() : Perfil.CLIENTE;
+        return new LoginResponse(cliente.getId(), cliente.getNome(), cliente.getEmail(), token, perfil.name());
     }
 
     @Transactional
     public void redefinirSenha(RedefinirSenhaRequest request) {
         Cliente cliente = clienteRepository.findByEmail(request.email())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado"));
+        // A redefinição não confirma a identidade de quem pede, então não vale para administradores.
+        if (cliente.isAdmin()) {
+            throw new BadRequestException("A senha do administrador não pode ser redefinida por aqui");
+        }
         cliente.setSenha(passwordEncoder.encode(request.newPassword()));
         clienteRepository.save(cliente);
+        tokenService.revogarTodas(cliente.getId());
     }
 }

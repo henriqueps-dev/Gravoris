@@ -1,0 +1,139 @@
+<app-site-header />
+
+<main class="admin-page">
+  <aside class="admin-sidebar">
+    <div class="sidebar-title">
+      <small>Painel</small>
+      <strong>Administração</strong>
+    </div>
+    <nav>
+      <button type="button" [class.active]="secao() === 'resumo'" (click)="carregar('resumo')">Resumo</button>
+      <button type="button" [class.active]="secao() === 'pedidos'" (click)="carregar('pedidos')">Pedidos</button>
+      <button type="button" [class.active]="secao() === 'clientes'" (click)="carregar('clientes')">Clientes</button>
+      <button type="button" [class.active]="secao() === 'produtos'" (click)="carregar('produtos')">Estoque</button>
+      <button type="button" class="logout" (click)="auth.logout()">Sair</button>
+    </nav>
+  </aside>
+
+  <section class="admin-content">
+    @if (loading()) {
+      <div class="loading"><span class="spinner"></span> Carregando...</div>
+    } @else {
+      @switch (secao()) {
+        @case ('resumo') {
+          <h1>Resumo</h1>
+          @if (resumo(); as r) {
+            <div class="stats">
+              <div class="stat"><span>Faturamento</span><strong>{{ formatPrice(r.faturamento) }}</strong><small>sem pedidos cancelados</small></div>
+              <div class="stat"><span>Pedidos</span><strong>{{ r.totalPedidos }}</strong><small>{{ r.pedidosPendentes }} pendentes</small></div>
+              <div class="stat"><span>Clientes</span><strong>{{ r.totalClientes }}</strong></div>
+              <div class="stat"><span>Veículos à venda</span><strong>{{ r.produtosAtivos }}</strong></div>
+            </div>
+          }
+        }
+
+        @case ('pedidos') {
+          <h1>Pedidos</h1>
+          @if (pedidos().length === 0) {
+            <p class="empty">Nenhum pedido ainda.</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>#</th><th>Data</th><th>Cliente</th><th>Itens</th><th class="num">Total</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  @for (p of pedidos(); track p.id) {
+                    <tr>
+                      <td>{{ p.id }}</td>
+                      <td>{{ formatDate(p.dataPedido) }}</td>
+                      <td>{{ p.clienteNome }}<small>{{ p.clienteEmail }}</small></td>
+                      <td>
+                        @for (i of p.itens; track i.produtoId) {
+                          <div>{{ i.quantidade }}× {{ i.marca }} {{ i.nome }}</div>
+                        }
+                      </td>
+                      <td class="num">{{ formatPrice(p.total) }}</td>
+                      <td>
+                        <select [ngModel]="p.status" (ngModelChange)="mudarStatus(p, $event)" [class]="'status-' + p.status.toLowerCase()">
+                          @for (s of statusOptions; track s) {
+                            <option [value]="s">{{ s }}</option>
+                          }
+                        </select>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+
+        @case ('clientes') {
+          <h1>Clientes</h1>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Nome</th><th>Telefone</th><th>CPF</th><th class="num">Pedidos</th><th>Situação</th></tr>
+              </thead>
+              <tbody>
+                @for (c of clientes(); track c.id) {
+                  <tr [class.inactive]="!c.ativo">
+                    <td>{{ c.id }}</td>
+                    <td>{{ c.name }} @if (c.role === 'ADMIN') {<span class="badge">ADMIN</span>}<small>{{ c.email }}</small></td>
+                    <td>{{ c.phone || '—' }}</td>
+                    <td>{{ c.cpf }}</td>
+                    <td class="num">{{ c.totalPedidos }}</td>
+                    <td>
+                      @if (c.role !== 'ADMIN') {
+                        <button type="button" class="btn-small" (click)="alternarCliente(c)">
+                          {{ c.ativo ? 'Desativar' : 'Reativar' }}
+                        </button>
+                      } @else {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @case ('produtos') {
+          <div class="section-top">
+            <h1>Estoque</h1>
+            <input type="search" class="filter" placeholder="Filtrar por marca ou modelo" [ngModel]="filtroProduto()" (ngModelChange)="filtroProduto.set($event)" />
+          </div>
+          <p class="hint">Edite preço ou estoque e saia do campo para salvar.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Veículo</th><th>Ano</th><th class="num">Preço (R$)</th><th class="num">Estoque</th><th>Na vitrine</th></tr>
+              </thead>
+              <tbody>
+                @for (p of produtosFiltrados(); track p.id) {
+                  <tr [class.inactive]="!p.ativo">
+                    <td>{{ p.brand }} {{ p.name }}</td>
+                    <td>{{ p.year }}</td>
+                    <td class="num">
+                      <input type="number" min="0" step="1000" [value]="p.price" (change)="salvarProduto(p, 'price', $any($event.target).value)" />
+                    </td>
+                    <td class="num">
+                      <input type="number" min="0" class="narrow" [value]="p.stock" (change)="salvarProduto(p, 'stock', $any($event.target).value)" />
+                    </td>
+                    <td>
+                      <button type="button" class="btn-small" (click)="alternarProduto(p)">
+                        {{ p.ativo ? 'Ocultar' : 'Mostrar' }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  </section>
+</main>

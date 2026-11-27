@@ -21,6 +21,7 @@ export class AuthService {
 
   readonly currentUser = computed(() => this.session());
   readonly isLoggedIn = computed(() => this.session() !== null);
+  readonly isAdmin = computed(() => this.session()?.role === 'ADMIN' && !!this.session()?.token);
 
   readonly userInitial = computed(() => {
     const name = this.session()?.fullName ?? '';
@@ -96,7 +97,8 @@ export class AuthService {
           id: cliente.id,
           name: cliente.name,
           email: cliente.email,
-          token: ''
+          token: '',
+          role: 'CLIENTE'
         },
         true
       );
@@ -181,6 +183,10 @@ export class AuthService {
     }
   }
 
+  getToken(): string | null {
+    return this.session()?.token || null;
+  }
+
   logout(): void {
     this.session.set(null);
     this.clearStorage();
@@ -198,6 +204,7 @@ export class AuthService {
       email: response.email,
       fullName: response.name,
       token: response.token,
+      role: response.role ?? 'CLIENTE',
       remember
     };
     this.session.set(session);

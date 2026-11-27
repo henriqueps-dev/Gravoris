@@ -37,7 +37,7 @@ export class LoginComponent {
 
     if (ok) {
       const returnUrl = this.route.snapshot.queryParams['returnUrl'] as string;
-      void this.router.navigateByUrl(returnUrl || '/');
+      void this.router.navigateByUrl(returnUrl || (this.auth.isAdmin() ? '/admin' : '/'));
     }
   }
 

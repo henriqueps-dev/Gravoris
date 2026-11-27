@@ -39,4 +39,13 @@ public class Cliente {
     @Builder.Default
     @Column(nullable = false)
     private boolean ativo = true;
+
+    /** Registros antigos ficam com perfil nulo e são tratados como CLIENTE. */
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private Perfil perfil = Perfil.CLIENTE;
+
+    public boolean isAdmin() {
+        return perfil == Perfil.ADMIN;
+    }
 }

@@ -43,6 +43,9 @@
                   <small>{{ auth.currentUser()?.email }}</small>
                 </div>
               </div>
+              @if (auth.isAdmin()) {
+                <a routerLink="/admin" (click)="userMenuOpen.set(false)">Painel Admin</a>
+              }
               <a routerLink="/conta" fragment="perfil" (click)="userMenuOpen.set(false)">Meu Perfil</a>
               <a routerLink="/conta" fragment="pedidos" (click)="userMenuOpen.set(false)">Meus Pedidos</a>
               <a routerLink="/conta" fragment="favoritos" (click)="userMenuOpen.set(false)">Favoritos</a>
@@ -82,6 +85,9 @@
     @if (auth.isLoggedIn()) {
       <a routerLink="/carrinho" (click)="menuOpen = false">Carrinho</a>
       <a routerLink="/conta" (click)="menuOpen = false">Minha Conta</a>
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin" (click)="menuOpen = false">Painel Admin</a>
+      }
     } @else {
       <a routerLink="/login" (click)="menuOpen = false">Entrar</a>
       <a routerLink="/cadastro" (click)="menuOpen = false">Criar Conta</a>
